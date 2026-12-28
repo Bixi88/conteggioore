@@ -107,7 +107,7 @@ input.bad{background:#fdecea;border-bottom-color:#d32f2f;color:#b3261e;font-weig
 <script>
 /* ============================================================
    SINCRONIZZAZIONE MANUALE TRA DISPOSITIVI (Firebase Realtime Database)
-   Parte solo quando premi il tasto "Sincronizza": mai in automatico.
+   Sincronizzazione automatica: scarica all'apertura e carica dopo ogni modifica.
    1) Incolla qui sotto l'indirizzo del tuo database
    2) Cambia SYNC_PATH con una parola lunga e segreta (solo tua)
    Se DB_URL resta vuoto, l'app salva solo su questo dispositivo.
@@ -195,7 +195,7 @@ function storeLocal(js){
 }
 
 function readFields(){IDS.forEach(function(i){S[i]=$(i).value;});S.extra=EX.map(function(e){return {d:e.d,h:e.h};});S._t=Date.now();}
-function save(){readFields();storeLocal(JSON.stringify(S));}
+function save(){readFields();storeLocal(JSON.stringify(S));autoSync();}
 
 function apply(D){
   IDS.forEach(function(i){
@@ -212,7 +212,7 @@ function apply(D){
    APP_VERSION cambia a ogni nuova versione del file. All'apertura e quando torni sull'app,
    la pagina controlla (saltando la cache) se online c'è una versione diversa e, se sì, si ricarica.
    I dati sono già salvati a ogni modifica, quindi il ricaricamento non fa perdere nulla. */
-var APP_VERSION="20261204-130000";
+var APP_VERSION="20261228-092100";
 function go(u){location.replace(u);}
 function checkUpdate(){
   try{
@@ -229,16 +229,20 @@ function checkUpdate(){
   }catch(e){}
 }
 
-/* ---- Sincronizzazione manuale: parte solo dal tasto "Sincronizza" ---- */
+/* ---- Sincronizzazione automatica + tasto manuale ---- */
 function fd(t){return new Date(t).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});}
+function isEmpty(D){if(!D||typeof D!=="object")return true;var ids=["sett","sab","ko","ene","iban","boll","prot","note"];for(var i=0;i<ids.length;i++){if(String(D[ids[i]]||"").trim())return false;}return !(D.extra&&D.extra.length);}
+var syncTimer=null,syncBusy=false;
+function autoSync(){clearTimeout(syncTimer);syncTimer=setTimeout(function(){sync();},1500);}
 function sync(pre){
   function m(t){st(pre?pre+" · "+t:t);}
   if(!SYNC_URL){m("Sincronizzazione non configurata");return;}
-  var b=$("sync");b.disabled=true;m("Sincronizzo…");
+  if(syncBusy)return;syncBusy=true;var b=$("sync");b.disabled=true;m("Sincronizzo…");
   fetch(SYNC_URL,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(D){
     var ct=(D&&typeof D==="object"&&D._t)||0,lt=S._t||0;
     if(!ct&&!lt){m("Niente da sincronizzare");return;}
     if(ct===lt){m("Già sincronizzato ✓");return;}
+    if(isEmpty(S)&&!isEmpty(D)){S=D;apply(S);storeLocal(JSON.stringify(S));m("Scaricato dal cloud ✓ (dati del "+fd(ct)+")");return;}
     if(ct>lt){ /* il cloud è più recente: scarico */
       S=D;apply(S);storeLocal(JSON.stringify(S));m("Scaricato dal cloud ✓ (dati del "+fd(ct)+")");return;
     }
@@ -246,7 +250,7 @@ function sync(pre){
     return fetch(SYNC_URL,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S)})
       .then(function(r){if(!r.ok)throw 0;m("Caricato sul cloud ✓");});
   }).catch(function(){m("Sincronizzazione non riuscita: controlla la connessione");})
-    .then(function(){b.disabled=false;});
+    .then(function(){syncBusy=false;b.disabled=false;});
 }
 
 /* ---- Avvio ---- */
@@ -270,8 +274,8 @@ $("addx").onclick=function(){
   var s=document.querySelectorAll("#ex .ds");if(s.length)s[s.length-1].focus();
 };
 $("ver").textContent="v"+APP_VERSION;
-checkUpdate();
-document.addEventListener("visibilitychange",function(){if(!document.hidden)checkUpdate();});
+checkUpdate();sync();
+document.addEventListener("visibilitychange",function(){if(!document.hidden){checkUpdate();sync();}});
 window.addEventListener("pageshow",function(e){if(e.persisted)checkUpdate();});
 
 /* ---- Azzera: cancella solo su questo dispositivo (il cloud cambia solo con "Sincronizza") ---- */
