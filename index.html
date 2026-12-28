@@ -35,7 +35,7 @@ h2{margin:0;font-size:.72rem;font-weight:700;letter-spacing:.12em;color:var(--ac
 .xb:active{background:var(--tint)}
 .xb:focus-visible{outline:3px solid #9db4ff;outline-offset:1px}
 .btn.l{background:none;color:var(--acc);padding:6px 4px;font-size:.85rem;margin-top:4px}
-.mbrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mbrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
 .mbrow .btn.l{margin-top:0;white-space:nowrap}
 .mbrow input{width:7rem;flex:0 0 7rem}
 .mbrow input[hidden]{display:none}
@@ -225,7 +225,7 @@ function apply(D){
    APP_VERSION cambia a ogni nuova versione del file. All'apertura e quando torni sull'app,
    la pagina controlla (saltando la cache) se online c'è una versione diversa e, se sì, si ricarica.
    I dati sono già salvati a ogni modifica, quindi il ricaricamento non fa perdere nulla. */
-var APP_VERSION="20261228-141545";
+var APP_VERSION="20261228-141901";
 function go(u){location.replace(u);}
 function checkUpdate(){
   try{
