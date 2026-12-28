@@ -36,8 +36,9 @@ h2{margin:0;font-size:.72rem;font-weight:700;letter-spacing:.12em;color:var(--ac
 .xb:focus-visible{outline:3px solid #9db4ff;outline-offset:1px}
 .btn.l{background:none;color:var(--acc);padding:6px 4px;font-size:.85rem;margin-top:4px}
 .mbrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.mbrow label{color:var(--acc);padding:6px 4px;font-size:.85rem;white-space:nowrap}
+.mbrow .btn.l{margin-top:0;white-space:nowrap}
 .mbrow input{width:7rem;flex:0 0 7rem}
+.mbrow input[hidden]{display:none}
 .g.c{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
 .g.y{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
 .lb,label{font-weight:600;font-size:.85rem}
@@ -82,7 +83,7 @@ input.bad{background:#fdecea;border-bottom-color:#d32f2f;color:#b3261e;font-weig
   </div>
   <div id="ex"></div>
   <button class="btn l" id="addx" type="button">+ Giorno singolo</button>
-  <div class="mbrow"><label for="malbonus">+ Malattia/Bonus</label><input id="malbonus" inputmode="decimal" aria-label="Malattia o bonus da aggiungere al totale"></div>
+  <div class="mbrow"><button class="btn l" id="mbtoggle" type="button" aria-expanded="false" aria-controls="malbonus">+ Malattia/Bonus</button><input id="malbonus" inputmode="decimal" aria-label="Malattia o bonus da aggiungere al totale" hidden></div>
 
   <div class="hd m"><h2>CONTRATTI</h2></div>
   <div class="g c">
@@ -127,6 +128,13 @@ function f(x){return (Math.round(x*100)/100).toLocaleString("it-IT",{maximumFrac
 function $(i){return document.getElementById(i);}
 function st(t){$("msg").textContent=t;}
 function grow(){var a=$("note");a.style.height="auto";a.style.height=(a.scrollHeight+a.offsetHeight-a.clientHeight)+"px";}
+function setMalBonus(active,focus){
+  var input=$("malbonus"),toggle=$("mbtoggle");
+  input.hidden=!active;
+  toggle.textContent=(active?"−":"+")+" Malattia/Bonus";
+  toggle.setAttribute("aria-expanded",active?"true":"false");
+  if(active&&focus)input.focus();
+}
 function calc(){
   var ore=n($("sett").value)*n($("selS").value)+n($("sab").value)*n($("selB").value)+exHours();
   var o4=ore*4,i15=n($("iban").value)*15,b9=n($("boll").value)*9,p4=n($("prot").value)*4,mb=n($("malbonus").value);
@@ -209,6 +217,7 @@ function apply(D){
   /* compatibilità: dati salvati con la vecchia versione (MATT + POM) -> finiscono in ENERGIA */
   if((D.ene===undefined||D.ene===null)&&(D.matt||D.pom)){var me=n(D.matt)+n(D.pom);$("ene").value=me?String(Math.round(me*100)/100).replace(".",","):"";}
   EX=cleanEx(D.extra);renderEx();
+  setMalBonus(String($("malbonus").value).trim()!=="",false);
   calc();grow();
 }
 
@@ -216,7 +225,7 @@ function apply(D){
    APP_VERSION cambia a ogni nuova versione del file. All'apertura e quando torni sull'app,
    la pagina controlla (saltando la cache) se online c'è una versione diversa e, se sì, si ricarica.
    I dati sono già salvati a ogni modifica, quindi il ricaricamento non fa perdere nulla. */
-var APP_VERSION="20261228-141113";
+var APP_VERSION="20261228-141545";
 function go(u){location.replace(u);}
 function checkUpdate(){
   try{
@@ -271,6 +280,11 @@ idb(function(db){
 });
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 $("sync").onclick=function(){sync();};
+$("mbtoggle").onclick=function(){
+  var input=$("malbonus"),active=input.hidden;
+  setMalBonus(active,true);
+  if(!active&&input.value!==""){input.value="";save();calc();}
+};
 $("addx").onclick=function(){
   if(EX.some(function(e){return !e.d;}))return; /* c'è già una riga vuota da compilare */
   if(EX.length>=31){st("Hai già inserito tutti i giorni");return;}
